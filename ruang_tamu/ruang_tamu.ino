@@ -8,19 +8,14 @@
 // Inisialisasi WebSocket Server di port 81
 WebSocketsServer webSocket = WebSocketsServer(81);
 
-// ---------------- SENSOR DHT22 (GANDA) ----------------
-#define DHTPIN_1 12  // D6 (Sensor 1)
-#define DHTTYPE_1 DHT22
+// ---------------- SENSOR DHT22 (TUNGGAL) ----------------
+#define DHTPIN 12      // D6 (Pin Data Sensor)
+#define DHTTYPE DHT22
 
-#define DHTPIN_2 14      // D5 (Sensor 2)
-#define DHTTYPE_2 DHT22  // Telah diubah menjadi DHT22
+DHT dht(DHTPIN, DHTTYPE);
 
-DHT dht1(DHTPIN_1, DHTTYPE_1);
-DHT dht2(DHTPIN_2, DHTTYPE_2);
-
-// Variabel sensor disesuaikan
-float tempDHT22_1 = 0.0, humDHT22_1 = 0.0;
-float tempDHT22_2 = 0.0, humDHT22_2 = 0.0;
+// Variabel sensor
+float tempDHT22 = 0.0, humDHT22 = 0.0;
 
 unsigned long previousMillis = 0;
 const long dhtInterval = 2000;
@@ -94,9 +89,8 @@ void webSocketEvent(uint8_t num, WStype_t type, uint8_t* payload, size_t length)
 void setup() {
   Serial.begin(115200);
 
-  // Inisialisasi kedua sensor DHT22
-  dht1.begin();
-  dht2.begin();
+  // Inisialisasi sensor DHT22
+  dht.begin();
 
   servo1.attach(pinServo1);
   servo2.attach(pinServo2);
@@ -132,33 +126,23 @@ void loop() {
   if (currentMillis - previousMillis >= dhtInterval) {
     previousMillis = currentMillis;
 
-    // Baca Sensor 1
-    float newTemp1 = dht1.readTemperature();
-    float newHum1 = dht1.readHumidity();
-    if (!isnan(newTemp1) && !isnan(newHum1)) {
-      tempDHT22_1 = newTemp1;
-      humDHT22_1 = newHum1;
-    }
-
-    // Baca Sensor 2
-    float newTemp2 = dht2.readTemperature();
-    float newHum2 = dht2.readHumidity();
-    if (!isnan(newTemp2) && !isnan(newHum2)) {
-      tempDHT22_2 = newTemp2;
-      humDHT22_2 = newHum2;
+    // Baca Sensor DHT22 tunggal
+    float newTemp = dht.readTemperature();
+    float newHum = dht.readHumidity();
+    
+    if (!isnan(newTemp) && !isnan(newHum)) {
+      tempDHT22 = newTemp;
+      humDHT22 = newHum;
     }
 
     // Susun JSON
     JsonDocument docOut;
     docOut["type"] = "sensor";
 
-    JsonObject dht1Obj = docOut["dht22_1"].to<JsonObject>();
-    dht1Obj["temperature"] = tempDHT22_1;
-    dht1Obj["humidity"] = humDHT22_1;
-
-    JsonObject dht2Obj = docOut["dht22_2"].to<JsonObject>();
-    dht2Obj["temperature"] = tempDHT22_2;
-    dht2Obj["humidity"] = humDHT22_2;
+    // Tetap menggunakan label "dht22_1" agar kompatibel dengan kode frontend Anda
+    JsonObject dhtObj = docOut["dht22_1"].to<JsonObject>();
+    dhtObj["temperature"] = tempDHT22;
+    dhtObj["humidity"] = humDHT22;
 
     String jsonString;
     serializeJson(docOut, jsonString);
